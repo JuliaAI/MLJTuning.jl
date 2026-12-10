@@ -79,6 +79,11 @@ Grid(; goal=nothing, resolution=10, shuffle=true,
 isnumeric(::Any) = false
 isnumeric(::NumericRange) = true
 
+ERR_TOO_LOW(Π) = ArgumentError(
+    "The specific `goal` cannot be met, as ignoring `NumericRanges`"*
+        "already leads to a $Π-point grid. "
+)
+
 # To replace resolutions for numeric ranges with goal-adjusted ones if
 # a goal is specified:
 adjusted_resolutions(::Nothing,  ranges, resolutions) = resolutions
@@ -90,11 +95,22 @@ function adjusted_resolutions(goal, ranges, resolutions)
 
     n_numeric = sum(isnumeric.(ranges))
 
+    # edge cases:
+    goal ≥ Π || throw(ERR_TOO_LOW(Π))
+    n_numeric == 0 && return resolutions
+
     # compute new uniform resolution:
-    goal = goal/Π
-    res = round(Int, goal^(1/n_numeric))
+    goal_numeric = goal/Π
+    uniform_candidate = floor(Int, goal_numeric^(1/n_numeric))
+
+    # finite precision arithmetic can lead to under/over estimates, so:
+    up = uniform_candidate + 1
+    down = uniform_candidate - 1
+    uniform = Π*uniform_candidate^n_numeric > goal ? down :
+        Π*up^n_numeric ≤ goal ? up : uniform_candidate
+
     return  map(eachindex(resolutions)) do j
-        isnumeric(ranges[j]) ? res : resolutions[j]
+        isnumeric(ranges[j]) ? uniform : resolutions[j]
     end
 end
 
