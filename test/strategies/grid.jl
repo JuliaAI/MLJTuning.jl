@@ -130,11 +130,9 @@ end
 @testset "goal setting" begin
     # https://github.com/JuliaAI/MLJTuning.jl/issues/239
 
-    model = DecisionTreeRegressor()
-
-    r1 = range(model, :max_depth, lower=1, upper=20)
-    r2 = range(model, :min_samples_split, lower=2, upper=50)
-    r3 = range(model, :min_samples_leaf, lower=1, upper=50)
+    r1 = range(Int, :max_depth, lower=1, upper=20)
+    r2 = range(Int, :min_samples_split, lower=2, upper=50)
+    r3 = range(Int, :min_samples_leaf, lower=1, upper=50)
 
     for (goal, ranges, correct_n) in
         [(7, [r1, r2], 4), (50, [r1, r2, r3], 27), (100, [r1, r2, r3], 64)]
@@ -142,8 +140,8 @@ end
     end
 
     # goal smaller than the product of the nominal range lengths:
-    rf = range(model, :n_subfeatures, values=[2, 3])
-    rp = range(model, :post_prune, values=[true, false])
+    rf = range(Int, :n_subfeatures, values=[2, 3])
+    rp = range(Bool, :post_prune, values=[true, false])
     @test_throws MLJTuning.ERR_TOO_LOW(4) MLJTuning.default_n(Grid(goal=3), [r1, rf, rp])
 
     # with no numeric ranges to play with:
