@@ -80,7 +80,7 @@ isnumeric(::Any) = false
 isnumeric(::NumericRange) = true
 
 ERR_TOO_LOW(Π) = ArgumentError(
-    "The specific `goal` cannot be met, as ignoring `NumericRanges`"*
+    "The specific `goal` cannot be met, as ignoring `NumericRange`s"*
         "already leads to a $Π-point grid. "
 )
 
