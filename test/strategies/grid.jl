@@ -135,7 +135,7 @@ end
     r3 = range(Int, :min_samples_leaf, lower=1, upper=50)
 
     for (goal, ranges, correct_n) in
-        [(7, [r1, r2], 4), (50, [r1, r2, r3], 27), (100, [r1, r2, r3], 64)]
+        [(7, [r1, r2], 4), (50, [r1, r2, r3], 27), (100, [r1, r2, r3], 64), (64, [r1, r2, r3], 64)]
         @test MLJTuning.default_n(Grid(goal=goal), ranges) == correct_n
     end
 
