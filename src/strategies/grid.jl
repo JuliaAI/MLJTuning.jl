@@ -1,11 +1,17 @@
 const ParameterName=Union{Symbol,Expr}
 
 """
-    Grid(goal=nothing, resolution=10, rng=Random.GLOBAL_RNG, shuffle=true)
+    Grid(; goal=nothing, resolution=10, rng=Random.GLOBAL_RNG, shuffle=true)
 
-Instantiate a Cartesian grid-based hyperparameter tuning strategy with
-a specified number of grid points as `goal`, or using a specified
-default `resolution` in each numeric dimension.
+Instantiate a Cartesian grid-based hyperparameter tuning strategy. The
+number of points in each numeric dimension is given by `resolution` or,
+if `goal` is specified, is chosen so that the total number of grid
+points is as large as possible without exceeding `goal`.
+
+`NominalRange`s, i.e. those specified using `values=...`, are not affected
+by `goal` or `resolution`: all their `values` are always included in the
+grid.
+
 
 ### Supported ranges:
 
@@ -49,14 +55,20 @@ construction).
 
 ### Algorithm
 
-This is a standard grid search with the following specifics: In all
-cases all `values` of each specified `NominalRange` are exhausted. If
-`goal` is specified, then all resolutions are ignored, and a global
-resolution is applied to the `NumericRange` objects that maximizes the
-number of grid points, subject to the restriction that this not exceed
-`goal`. (This assumes no field appears twice in the `range` vector.)
-Otherwise the default `resolution` and any parameter-specific
-resolutions apply.
+This is a standard grid search, with the following specifics:
+
+- All `values` of each `NominalRange` are always used.
+
+- If `goal` is unspecified, each `NumericRange` uses its own resolution,
+  if given, and the default `resolution` otherwise.
+
+- If `goal` is specified, all resolutions are ignored, and the same
+  resolution is applied to every `NumericRange`. This is the largest one
+  for which the total number of grid points does not exceed `goal`.
+  (This assumes no field appears twice in the `range` vector.)
+
+For example, with two numeric ranges and one nominal range with 3
+values, `goal=50` gives a 4 x 4 x 3 grid, which has 48 points.
 
 In all cases the models generated are shuffled using `rng`, unless
 `shuffle=false`.
