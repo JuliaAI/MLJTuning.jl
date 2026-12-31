@@ -96,7 +96,7 @@ ERR_TOO_LOW(Π, n) = ArgumentError(
         "already leads to a $Π-point grid. Try increasing the `goal` to at least $(Π*2^n)."
 )
 
-const ERR_TOO_LOW2(Π, n) = ArgumentError(
+ERR_TOO_LOW2(Π, n) = ArgumentError(
     "The specified `goal` cannot be met, as it would require `NumericRange` resolutions "*
         "to be 1, but they must be at least 2. "*
         "Try increasing the `goal` to at least $(Π*2^n)."
