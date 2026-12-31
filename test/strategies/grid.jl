@@ -146,7 +146,7 @@ end
     # goal smaller than the product of the nominal range lengths:
     rf = range(Int, :n_subfeatures, values=[2, 3])
     rp = range(Bool, :post_prune, values=[true, false])
-    @test_throws MLJTuning.ERR_TOO_LOW(4) MLJTuning.default_n(Grid(goal=3), [r1, rf, rp])
+    @test_throws MLJTuning.ERR_TOO_LOW(4, 1) MLJTuning.default_n(Grid(goal=3), [r1, rf, rp])
 
     # goal leads to resolution of 1:
     rf7 = range(Int, :n_subfeatures, values=[1, 2, 3])
@@ -157,7 +157,7 @@ end
 
     # with no numeric ranges to play with:
     @test MLJTuning.default_n(Grid(goal=5), [rf, rp]) == 4
-    @test_throws MLJTuning.ERR_TOO_LOW(4) MLJTuning.default_n(Grid(goal=3), [rf, rp])
+    @test_throws MLJTuning.ERR_TOO_LOW(4, 0) MLJTuning.default_n(Grid(goal=3), [rf, rp])
 end
 
 @testset "2-parameter tune, with nesting" begin

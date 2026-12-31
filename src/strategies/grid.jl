@@ -91,14 +91,15 @@ Grid(; goal=nothing, resolution=10, shuffle=true,
 isnumeric(::Any) = false
 isnumeric(::NumericRange) = true
 
-ERR_TOO_LOW(Π) = ArgumentError(
+ERR_TOO_LOW(Π, n) = ArgumentError(
     "The specified `goal` cannot be met, as ignoring `NumericRange`s"*
-        "already leads to a $Π-point grid. "
+        "already leads to a $Π-point grid. Try increasing the `goal` to at least $(Π*2^n)."
 )
 
-const ERR_TOO_LOW2 = ArgumentError(
-    "The specific `goal` met, as it would require `NumericRange` resolutions "*
-        "to be 1, but they must be at least 2. You may want to increase `goal`. "
+const ERR_TOO_LOW2(Π, n) = ArgumentError(
+    "The specified `goal` cannot be met, as it would require `NumericRange` resolutions "*
+        "to be 1, but they must be at least 2. "*
+        "Try increasing the `goal` to at least $(Π*2^n)."
 )
 
 # To replace resolutions for numeric ranges with goal-adjusted ones if
@@ -113,7 +114,7 @@ function adjusted_resolutions(goal, ranges, resolutions)
     n_numeric = sum(isnumeric.(ranges))
 
     # edge cases:
-    goal ≥ Π || throw(ERR_TOO_LOW(Π))
+    goal ≥ Π || throw(ERR_TOO_LOW(Π, n_numeric))
     n_numeric == 0 && return resolutions
 
     # compute new uniform resolution:
@@ -125,8 +126,7 @@ function adjusted_resolutions(goal, ranges, resolutions)
     down = uniform_candidate - 1
     uniform = Π*uniform_candidate^n_numeric > goal ? down :
         Π*up^n_numeric ≤ goal ? up : uniform_candidate
-
-    uniform > 1 || throw(ERR_TOO_LOW2)
+    uniform > 1 || throw(ERR_TOO_LOW2(Π, n_numeric))
     return  map(eachindex(resolutions)) do j
         isnumeric(ranges[j]) ? uniform : resolutions[j]
     end
