@@ -96,6 +96,11 @@ ERR_TOO_LOW(Π) = ArgumentError(
         "already leads to a $Π-point grid. "
 )
 
+const ERR_TOO_LOW2 = ArgumentError(
+    "The specific `goal` met, as it would require `NumericRange` resolutions "*
+        "to be 1, but they must be at least 2. You may want to increase `goal`. "
+)
+
 # To replace resolutions for numeric ranges with goal-adjusted ones if
 # a goal is specified:
 adjusted_resolutions(::Nothing,  ranges, resolutions) = resolutions
@@ -121,6 +126,7 @@ function adjusted_resolutions(goal, ranges, resolutions)
     uniform = Π*uniform_candidate^n_numeric > goal ? down :
         Π*up^n_numeric ≤ goal ? up : uniform_candidate
 
+    uniform > 1 || throw(ERR_TOO_LOW2)
     return  map(eachindex(resolutions)) do j
         isnumeric(ranges[j]) ? uniform : resolutions[j]
     end

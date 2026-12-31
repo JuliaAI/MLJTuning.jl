@@ -134,8 +134,12 @@ end
     r2 = range(Int, :min_samples_split, lower=2, upper=50)
     r3 = range(Int, :min_samples_leaf, lower=1, upper=50)
 
-    for (goal, ranges, correct_n) in
-        [(7, [r1, r2], 4), (50, [r1, r2, r3], 27), (100, [r1, r2, r3], 64), (64, [r1, r2, r3], 64)]
+    for (goal, ranges, correct_n) in [
+        (7, [r1, r2], 4),
+        (50, [r1, r2, r3], 27),
+        (100, [r1, r2, r3], 64),
+        (64, [r1, r2, r3], 64),
+        ]
         @test MLJTuning.default_n(Grid(goal=goal), ranges) == correct_n
     end
 
@@ -143,6 +147,13 @@ end
     rf = range(Int, :n_subfeatures, values=[2, 3])
     rp = range(Bool, :post_prune, values=[true, false])
     @test_throws MLJTuning.ERR_TOO_LOW(4) MLJTuning.default_n(Grid(goal=3), [r1, rf, rp])
+
+    # goal leads to resolution of 1:
+    rf7 = range(Int, :n_subfeatures, values=[1, 2, 3])
+    @test_throws(
+        MLJTuning.ERR_TOO_LOW2(3, 2),
+        MLJTuning.default_n(Grid(goal=10), [r1, r2, rf7]),
+    )
 
     # with no numeric ranges to play with:
     @test MLJTuning.default_n(Grid(goal=5), [rf, rp]) == 4
