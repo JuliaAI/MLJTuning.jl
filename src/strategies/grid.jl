@@ -1,11 +1,17 @@
 const ParameterName=Union{Symbol,Expr}
 
 """
-    Grid(goal=nothing, resolution=10, rng=Random.GLOBAL_RNG, shuffle=true)
+    Grid(; goal=nothing, resolution=10, rng=Random.GLOBAL_RNG, shuffle=true)
 
-Instantiate a Cartesian grid-based hyperparameter tuning strategy with
-a specified number of grid points as `goal`, or using a specified
-default `resolution` in each numeric dimension.
+Instantiate a Cartesian grid-based hyperparameter tuning strategy. The
+number of points in each numeric dimension is given by `resolution` or,
+if `goal` is specified, is chosen so that the total number of grid
+points is as large as possible without exceeding `goal`.
+
+`NominalRange`s, i.e. those specified using `values=...`, are not affected
+by `goal` or `resolution`: all their `values` are always included in the
+grid.
+
 
 ### Supported ranges:
 
@@ -49,14 +55,20 @@ construction).
 
 ### Algorithm
 
-This is a standard grid search with the following specifics: In all
-cases all `values` of each specified `NominalRange` are exhausted. If
-`goal` is specified, then all resolutions are ignored, and a global
-resolution is applied to the `NumericRange` objects that maximizes the
-number of grid points, subject to the restriction that this not exceed
-`goal`. (This assumes no field appears twice in the `range` vector.)
-Otherwise the default `resolution` and any parameter-specific
-resolutions apply.
+This is a standard grid search, with the following specifics:
+
+- All `values` of each `NominalRange` are always used.
+
+- If `goal` is unspecified, each `NumericRange` uses its own resolution,
+  if given, and the default `resolution` otherwise.
+
+- If `goal` is specified, all resolutions are ignored, and the same
+  resolution is applied to every `NumericRange`. This is the largest one
+  for which the total number of grid points does not exceed `goal`.
+  (This assumes no field appears twice in the `range` vector.)
+
+For example, with two numeric ranges and one nominal range with 3
+values, `goal=50` gives a 4 x 4 x 3 grid, which has 48 points.
 
 In all cases the models generated are shuffled using `rng`, unless
 `shuffle=false`.
@@ -79,6 +91,17 @@ Grid(; goal=nothing, resolution=10, shuffle=true,
 isnumeric(::Any) = false
 isnumeric(::NumericRange) = true
 
+ERR_TOO_LOW(Π, n) = ArgumentError(
+    "The specified `goal` cannot be met, as ignoring `NumericRange`s "*
+        "already leads to a $Π-point grid. Try increasing the `goal` to at least $(Π*2^n)."
+)
+
+ERR_TOO_LOW2(Π, n) = ArgumentError(
+    "The specified `goal` cannot be met, as it would require `NumericRange` resolutions "*
+        "to be 1, but they must be at least 2. "*
+        "Try increasing the `goal` to at least $(Π*2^n)."
+)
+
 # To replace resolutions for numeric ranges with goal-adjusted ones if
 # a goal is specified:
 adjusted_resolutions(::Nothing,  ranges, resolutions) = resolutions
@@ -90,11 +113,22 @@ function adjusted_resolutions(goal, ranges, resolutions)
 
     n_numeric = sum(isnumeric.(ranges))
 
+    # edge cases:
+    goal ≥ Π || throw(ERR_TOO_LOW(Π, n_numeric))
+    n_numeric == 0 && return resolutions
+
     # compute new uniform resolution:
-    goal = goal/Π
-    res = round(Int, goal^(1/n_numeric))
+    goal_numeric = goal/Π
+    uniform_candidate = floor(Int, goal_numeric^(1/n_numeric))
+
+    # finite precision arithmetic can lead to under/over estimates, so:
+    up = uniform_candidate + 1
+    down = uniform_candidate - 1
+    uniform = Π*uniform_candidate^n_numeric > goal ? down :
+        Π*up^n_numeric ≤ goal ? up : uniform_candidate
+    uniform > 1 || throw(ERR_TOO_LOW2(Π, n_numeric))
     return  map(eachindex(resolutions)) do j
-        isnumeric(ranges[j]) ? res : resolutions[j]
+        isnumeric(ranges[j]) ? uniform : resolutions[j]
     end
 end
 
